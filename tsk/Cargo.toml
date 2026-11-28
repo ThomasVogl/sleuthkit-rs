@@ -1,0 +1,14 @@
+[package]
+name = "tsk"
+description = "Safe Rust bindings to The Sleuth Kit (libtsk)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+tsk-sys = { path = "../tsk-sys" }
+
+[dev-dependencies]
+fatfs = "0.3"
+tempfile = "3"

@@ -1,0 +1,18 @@
+[package]
+name = "tsk-sys"
+description = "Raw FFI bindings to libtsk (The Sleuth Kit), linked from the sleuthkit-libtsk NuGet package"
+links = "tsk"
+build = "build.rs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+# Regenerate the bindings with bindgen (requires libclang) instead of using src/bindings.rs
+bindgen = ["dep:bindgen"]
+
+[build-dependencies]
+bindgen = { version = "0.73", optional = true }
+serde_json = "1"
+zip = { version = "9", default-features = false, features = ["deflate"] }
