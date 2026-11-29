@@ -2,10 +2,11 @@
 
 use std::io::{Cursor, Read, Seek, SeekFrom, Write};
 use std::path::Path;
+use std::sync::Arc;
 
 use tsk::{
     BlockFlags, BlockWalkFlags, DirWalkFlags, ErrorKind, FileSystem, FsType, HashDb, Image, MetaFlags, PartitionFlags,
-    ReadFlags, VolumeSystem, VsType, Walk,
+    ReadFlags, SharedFileSystem, VolumeSystem, VsType, Walk,
 };
 
 const SECTOR: u64 = 512;
@@ -297,4 +298,43 @@ fn hash_database() {
         Walk::Continue
     })
     .unwrap());
+}
+
+#[test]
+fn shared_file_system_outlives_borrow_of_image() {
+    let tmp = tempfile::tempdir().unwrap();
+    let path = write_temp(tmp.path(), "mbr.raw", &mbr_disk());
+    let image = Arc::new(Image::open(&path).unwrap());
+
+    // One file system per thread, stored without a lifetime, opened at the
+    // partition's byte offset
+    let handles: Vec<SharedFileSystem> = (0..4)
+        .map(|_| SharedFileSystem::open(Arc::clone(&image), PART_START * SECTOR, FsType::DETECT, None).unwrap())
+        .collect();
+    assert_eq!(Arc::strong_count(&image), 5);
+    drop(image);
+
+    let threads: Vec<_> = handles
+        .into_iter()
+        .map(|fs| {
+            std::thread::spawn(move || {
+                assert!(fs.pool().is_none());
+                assert_eq!(fs.get().offset(), PART_START * SECTOR);
+                let big = fs.get().open_file("/dir/big.bin").unwrap();
+                big.read_to_vec().unwrap()
+            })
+        })
+        .collect();
+    for thread in threads {
+        assert_eq!(thread.join().unwrap(), big_content());
+    }
+}
+
+#[test]
+fn shared_file_system_reports_open_errors() {
+    let tmp = tempfile::tempdir().unwrap();
+    let path = write_temp(tmp.path(), "zero.raw", &vec![0u8; 1 << 20]);
+    let image = Arc::new(Image::open(&path).unwrap());
+    assert!(SharedFileSystem::open(Arc::clone(&image), 0, FsType::DETECT, None).is_err());
+    assert_eq!(Arc::strong_count(&image), 1);
 }

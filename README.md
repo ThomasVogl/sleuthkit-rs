@@ -87,6 +87,8 @@ cargo run --example fls -- disk.raw 2048
   - MACB times with nanoseconds, NTFS `$FILE_NAME` times and names, ext deletion time, HFS
     backup time, owner SID, MD5/SHA-1
   - block → file (`find_block_owners`), metadata → names (`find_names`), `fsstat`/`istat` reports
+- Handles without lifetimes: `SharedFileSystem` keeps its image (`Arc<Image>`) and pool alive,
+  e.g. for per-thread handle pools
 - Hash databases: NSRL, md5sum, EnCase, HashKeeper, TSK SQLite (create, index, lookup, add)
 
 Not wrapped (available raw in `tsk-sys`): ext3/4 journal walks (`jopen`/`jblk_walk`/

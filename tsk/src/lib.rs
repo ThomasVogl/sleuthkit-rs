@@ -15,7 +15,9 @@
 //!   C++ `TskAuto` class)
 //!
 //! Handles borrow the object they were opened from, so a file system cannot
-//! outlive its image. [`Image`], [`VolumeSystem`], [`Pool`] and
+//! outlive its image. To store a file system without a lifetime (e.g. in a
+//! per-thread handle pool), use [`SharedFileSystem`], which keeps its image
+//! alive through an `Arc`. [`Image`], [`VolumeSystem`], [`Pool`] and
 //! [`FileSystem`] are `Send + Sync`: TSK protects their shared state with
 //! internal locks (it is built with `TSK_MULTITHREAD_LIB`), the same way
 //! Autopsy reads files from one file system on several threads. [`File`] and
@@ -28,6 +30,7 @@ pub mod fs;
 pub mod hashdb;
 pub mod img;
 pub mod pool;
+pub mod shared;
 pub mod vs;
 pub mod walk;
 
@@ -40,6 +43,7 @@ pub use fs::{
 pub use hashdb::{HashDb, HashType};
 pub use img::{Image, ImageSource, ImageType, ReadSeekSource, VerifyResult};
 pub use pool::{Pool, PoolType, PoolVolume, PoolVolumeFlags};
+pub use shared::SharedFileSystem;
 pub use util::Walk;
 pub use vs::{Partition, PartitionFlags, VolumeSystem, VsType};
 pub use walk::{FsLocation, discover};
