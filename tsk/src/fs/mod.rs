@@ -477,6 +477,26 @@ impl<'a> FileSystem<'a> {
         cb.finish(ret)
     }
 
+    /// Tells libtsk which unallocated metadata entries are reachable by a
+    /// name, for callers that walk all directories themselves: opening the
+    /// orphan directory ($OrphanFiles) needs this set and otherwise walks
+    /// all directories again to build it.
+    ///
+    /// `addrs` holds the metadata address of every name whose metadata entry
+    /// is unallocated, found by walking from the root directory the way
+    /// [`dir_walk`](Self::dir_walk) with [`DirWalkFlags::RECURSE`] and
+    /// [`DirWalkFlags::NOORPHAN`] does: it enters a directory if name and
+    /// metadata both are directories (or the name type is undefined), the
+    /// name is allocated or name and metadata both are unallocated, and the
+    /// directory is not on the current path. Order and duplicates do not
+    /// matter. Call it before opening the orphan directory; it has no effect
+    /// once libtsk has the set.
+    pub fn set_inum_named(&self, addrs: &[u64]) -> Result<()> {
+        error::reset();
+        // SAFETY: libtsk copies the addresses
+        error::check_u8(unsafe { sys::tsk_fs_dir_set_inum_named(self.as_ptr(), addrs.as_ptr(), addrs.len()) })
+    }
+
     /// Opens a file by its path ("/" separated, UTF-8).
     pub fn open_file(&self, path: &str) -> Result<File<'_>> {
         let path = c_string(path)?;

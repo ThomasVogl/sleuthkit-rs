@@ -193,6 +193,46 @@ fn directories_and_deleted_files() {
 }
 
 #[test]
+fn orphan_search_uses_the_named_set_of_the_caller() {
+    let tmp = tempfile::tempdir().unwrap();
+    let image = Image::open(write_temp(tmp.path(), "fat.raw", &fat_volume())).unwrap();
+    let orphans = |fs: &FileSystem<'_>| -> Vec<u64> {
+        let dir = fs.open_dir_meta(fs.last_inode()).unwrap();
+        let mut addrs: Vec<u64> = dir.names().filter(|n| !n.is_dot()).map(|n| n.meta_addr()).collect();
+        addrs.sort_unstable();
+        addrs
+    };
+    let own = orphans(&FileSystem::open(&image, 0).unwrap());
+
+    // The set libtsk builds itself: unallocated entries named anywhere
+    let fs = FileSystem::open(&image, 0).unwrap();
+    let mut named = Vec::new();
+    let flags = DirWalkFlags::ALLOC | DirWalkFlags::UNALLOC | DirWalkFlags::RECURSE | DirWalkFlags::NOORPHAN;
+    fs.dir_walk(fs.root_inode(), flags, |file, _| {
+        if let Some(meta) = file.meta()
+            && meta.flags().contains(MetaFlags::UNALLOC)
+        {
+            named.push(meta.addr());
+        }
+        Walk::Continue
+    })
+    .unwrap();
+    assert!(!named.is_empty());
+
+    let fs = FileSystem::open(&image, 0).unwrap();
+    fs.set_inum_named(&named).unwrap();
+    assert_eq!(orphans(&fs), own);
+
+    // Without names, the deleted file counts as orphan; once set, the set
+    // stays
+    let fs = FileSystem::open(&image, 0).unwrap();
+    fs.set_inum_named(&[]).unwrap();
+    fs.set_inum_named(&named).unwrap();
+    let without = orphans(&fs);
+    assert!(named.iter().all(|a| without.binary_search(a).is_ok()), "{named:?} {without:?}");
+}
+
+#[test]
 fn walk_stops_and_propagates_panics() {
     let tmp = tempfile::tempdir().unwrap();
     let image = Image::open(write_temp(tmp.path(), "fat.raw", &fat_volume())).unwrap();

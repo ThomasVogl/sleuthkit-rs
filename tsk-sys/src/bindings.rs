@@ -1909,10 +1909,12 @@ pub struct TSK_FS_DIR {
     pub seq: u32,
     #[doc = "< Pointer to file system the directory is located in"]
     pub fs_info: *mut TSK_FS_INFO,
+    #[doc = "< \\internal Names by metadata address, for large directories (NULL if not built)"]
+    pub name_index: *mut ::std::os::raw::c_void,
 }
 #[allow(clippy::unnecessary_operation, clippy::identity_op)]
 const _: () = {
-    ["Size of TSK_FS_DIR"][::std::mem::size_of::<TSK_FS_DIR>() - 64usize];
+    ["Size of TSK_FS_DIR"][::std::mem::size_of::<TSK_FS_DIR>() - 72usize];
     ["Alignment of TSK_FS_DIR"][::std::mem::align_of::<TSK_FS_DIR>() - 8usize];
     ["Offset of field: TSK_FS_DIR::tag"][::std::mem::offset_of!(TSK_FS_DIR, tag) - 0usize];
     ["Offset of field: TSK_FS_DIR::fs_file"][::std::mem::offset_of!(TSK_FS_DIR, fs_file) - 8usize];
@@ -1924,6 +1926,8 @@ const _: () = {
     ["Offset of field: TSK_FS_DIR::addr"][::std::mem::offset_of!(TSK_FS_DIR, addr) - 40usize];
     ["Offset of field: TSK_FS_DIR::seq"][::std::mem::offset_of!(TSK_FS_DIR, seq) - 48usize];
     ["Offset of field: TSK_FS_DIR::fs_info"][::std::mem::offset_of!(TSK_FS_DIR, fs_info) - 56usize];
+    ["Offset of field: TSK_FS_DIR::name_index"]
+        [::std::mem::offset_of!(TSK_FS_DIR, name_index) - 64usize];
 };
 impl Default for TSK_FS_DIR {
     fn default() -> Self {
@@ -1975,6 +1979,13 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn tsk_fs_dir_close(arg1: *mut TSK_FS_DIR);
+}
+unsafe extern "C" {
+    pub fn tsk_fs_dir_set_inum_named(
+        a_fs: *mut TSK_FS_INFO,
+        a_addrs: *const TSK_INUM_T,
+        a_count: usize,
+    ) -> u8;
 }
 unsafe extern "C" {
     pub fn tsk_fs_path2inum(

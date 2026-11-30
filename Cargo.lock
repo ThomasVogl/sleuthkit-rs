@@ -565,7 +565,7 @@ dependencies = [
 
 [[package]]
 name = "tsk"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "fatfs",
  "tempfile",
@@ -574,7 +574,7 @@ dependencies = [
 
 [[package]]
 name = "tsk-sys"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "bindgen",
  "serde_json",

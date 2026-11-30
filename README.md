@@ -79,7 +79,9 @@ cargo run --example fls -- disk.raw 2048
 - File systems: NTFS, FAT12/16/32, exFAT, ext2/3/4, HFS+, APFS, ISO9660, UFS, YAFFS2, BitLocker
   (password/recovery key)
   - files by path or metadata address, directories, recursive directory walks including
-    deleted names and `$OrphanFiles`
+    deleted names and `$OrphanFiles`; callers that walk all directories themselves hand
+    libtsk the names they found (`FileSystem::set_inum_named`), so that the orphan search
+    does not walk them again
   - metadata walks (all/deleted/orphan entries), block walks and allocation status
     (unallocated space)
   - attributes (NTFS ADS, resident data, data runs, initialized/allocated size), slack space,
@@ -109,6 +111,21 @@ modifies them); open one per thread. TSK errors are kept per thread.
   pool volume image instead (as `TskAuto` does).
 - On Windows the report functions (`fsstat`, `istat`) print UTF-16; `fsstat_report` and
   `istat_report` decode it.
+
+### Changes in the sleuthkit fork
+
+The package is built from a fork of The Sleuth Kit with these changes to libtsk 4.15
+(package 4.15.0.2 or later is required):
+
+- `tsk_fs_dir_set_inum_named`: sets the list of unallocated metadata entries that have a
+  name, which the orphan search otherwise builds with a walk of all directories.
+- Large directories (256 names and more) get a hash index by metadata address for the
+  duplicate checks in `tsk_fs_dir_add` and `tsk_fs_dir_contains`, which were quadratic in
+  the directory size (seconds for a directory with 60,000 entries); the name buffer grows
+  geometrically.
+- `tsk_fs_dir_get` no longer drops the metadata of deleted NTFS files: NTFS already compares
+  the sequence numbers when loading, allowing for the higher sequence of a deleted MFT entry,
+  as `tsk_fs_dir_walk` does.
 
 ## Tests
 
