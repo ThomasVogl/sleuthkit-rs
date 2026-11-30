@@ -115,7 +115,8 @@ modifies them); open one per thread. TSK errors are kept per thread.
 ### Changes in the sleuthkit fork
 
 The package is built from a fork of The Sleuth Kit with these changes to libtsk 4.15
-(package 4.15.0.2 or later is required):
+(package 4.15.0.3 or later is required; the build checks it, `tsk::package_version()` tells
+which one is linked):
 
 - `tsk_fs_dir_set_inum_named`: sets the list of unallocated metadata entries that have a
   name, which the orphan search otherwise builds with a walk of all directories.
@@ -126,6 +127,12 @@ The package is built from a fork of The Sleuth Kit with these changes to libtsk 
 - `tsk_fs_dir_get` no longer drops the metadata of deleted NTFS files: NTFS already compares
   the sequence numbers when loading, allowing for the higher sequence of a deleted MFT entry,
   as `tsk_fs_dir_walk` does.
+- FAT and exFAT times are local wall-clock times. libtsk converted them with `mktime()`, in
+  the time zone of the computer running the analysis, and dropped years after 2037. They are
+  now counted as if they were UTC (the wall-clock time as stored), up to 2107. exFAT's UTC
+  offset fields are still not applied.
+- ISO 9660 recording times apply their offset to GMT instead of the local time zone of the
+  computer running the analysis.
 
 ## Tests
 

@@ -18,6 +18,10 @@ include!(concat!(env!("OUT_DIR"), "/bindings.rs"));
 #[cfg(not(feature = "bindgen"))]
 include!("bindings.rs");
 
+/// Version of the sleuthkit-libtsk package linked, e.g. "4.15.0.3": the libtsk
+/// version and the revision of the fork's changes.
+pub const PACKAGE_VERSION: &str = env!("TSK_PACKAGE_VERSION");
+
 #[cfg(test)]
 mod tests {
     use super::*;

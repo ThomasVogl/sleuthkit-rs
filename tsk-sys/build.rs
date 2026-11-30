@@ -18,6 +18,11 @@ use std::path::{Path, PathBuf};
 
 const PACKAGE_ID: &str = "sleuthkit-libtsk";
 
+/// Oldest package with the changes these bindings rely on: the functions they
+/// declare, and FAT, exFAT and ISO 9660 times that do not depend on the time
+/// zone of the computer running the analysis.
+const MIN_PACKAGE_VERSION: [u64; 4] = [4, 15, 0, 3];
+
 fn main() {
     println!("cargo:rerun-if-env-changed=TSK_NUGET_PACKAGE");
     println!("cargo:rerun-if-env-changed=TSK_NUGET_FEED");
@@ -59,7 +64,17 @@ fn main() {
     // Available to dependent build scripts as DEP_TSK_*
     println!("cargo:include={}", include_dir.display());
     println!("cargo:bin={}", bin_dir.display());
-    println!("cargo:version={}", manifest["version"].as_str().unwrap_or_default());
+    let version = manifest["version"].as_str().unwrap_or_default();
+    let parsed: Vec<u64> = version.split('.').map(|part| part.parse().unwrap_or(0)).collect();
+    if parsed.as_slice() < MIN_PACKAGE_VERSION.as_slice() {
+        panic!(
+            "tsk-sys: {} has version {version}, at least {} is needed; build a newer package with              sleuthkit/win32/libtsk-nuget/build-libtsk-nuget.ps1",
+            nupkg.display(),
+            MIN_PACKAGE_VERSION.map(|n| n.to_string()).join(".")
+        );
+    }
+    println!("cargo:version={version}");
+    println!("cargo:rustc-env=TSK_PACKAGE_VERSION={version}");
 
     copy_dlls(&bin_dir, &out_dir, &string_list(&manifest, "dlls"));
 

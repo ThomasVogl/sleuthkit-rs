@@ -192,6 +192,55 @@ fn directories_and_deleted_files() {
     assert!(unalloc > 0);
 }
 
+/// FAT times as written by a clock that always tells the same time.
+#[derive(Debug)]
+struct FixedClock(fatfs::DateTime);
+
+impl fatfs::TimeProvider for FixedClock {
+    fn get_current_date(&self) -> fatfs::Date {
+        self.0.date
+    }
+
+    fn get_current_date_time(&self) -> fatfs::DateTime {
+        self.0
+    }
+}
+
+const fn clock(year: u16, month: u16, day: u16, hour: u16, min: u16, sec: u16) -> FixedClock {
+    FixedClock(fatfs::DateTime {
+        date: fatfs::Date { year, month, day },
+        time: fatfs::Time { hour, min, sec, millis: 0 },
+    })
+}
+
+static IN_2024: FixedClock = clock(2024, 5, 17, 12, 34, 56);
+static IN_2040: FixedClock = clock(2040, 1, 2, 3, 4, 6);
+
+#[test]
+fn fat_times_are_the_wall_clock_counted_as_utc() {
+    let mut data = Cursor::new(vec![0u8; 16 << 20]);
+    fatfs::format_volume(&mut data, fatfs::FormatVolumeOptions::new()).unwrap();
+    for (name, clock) in [("2024.txt", &IN_2024), ("2040.txt", &IN_2040)] {
+        data.set_position(0);
+        let options = fatfs::FsOptions::new().time_provider(clock);
+        let fs = fatfs::FileSystem::new(&mut data, options).unwrap();
+        fs.root_dir().create_file(name).unwrap().write_all(b"x").unwrap();
+        fs.unmount().unwrap();
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let image = Image::open(write_temp(tmp.path(), "fat.raw", data.get_ref())).unwrap();
+    let fs = FileSystem::open(&image, 0).unwrap();
+
+    // Not shifted by the time zone of the computer running the test, and
+    // past 2038
+    let meta = fs.open_file("/2024.txt").unwrap().meta().unwrap().modified();
+    assert_eq!(meta.secs, 1_715_949_296, "2024-05-17 12:34:56");
+    let accessed = fs.open_file("/2024.txt").unwrap().meta().unwrap().accessed();
+    assert_eq!(accessed.secs, 1_715_904_000, "2024-05-17, a date only");
+    let meta = fs.open_file("/2040.txt").unwrap().meta().unwrap().modified();
+    assert_eq!(meta.secs, 2_209_086_246, "2040-01-02 03:04:06");
+}
+
 #[test]
 fn orphan_search_uses_the_named_set_of_the_caller() {
     let tmp = tempfile::tempdir().unwrap();

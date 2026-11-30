@@ -54,6 +54,12 @@ pub fn version() -> &'static str {
     unsafe { std::ffi::CStr::from_ptr(tsk_sys::tsk_version_get_str()) }.to_str().unwrap_or("")
 }
 
+/// Version of the sleuthkit-libtsk package linked, e.g. "4.15.0.3": the
+/// libtsk version and the revision of the fork's changes.
+pub fn package_version() -> &'static str {
+    tsk_sys::PACKAGE_VERSION
+}
+
 /// Enables or disables TSK's verbose debug output to stderr.
 pub fn set_verbose(verbose: bool) {
     // SAFETY: plain global int, only read by TSK when printing
